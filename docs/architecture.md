@@ -57,7 +57,7 @@ Any addition from this list requires a separately reviewed design.
 ## Source and version baseline
 
 - Module language minimum: **Go 1.25.0**.
-- Development and release toolchain: **Go 1.27.0**, pinned in CI and the module
+- Development and release toolchain: **Go 1.27.5**, pinned in CI and the module
   toolchain directive.
 - MCP dependency: `github.com/modelcontextprotocol/go-sdk` **v1.7.0**.
 - Windows system dependency: `golang.org/x/sys` **v0.47.0**.
@@ -925,5 +925,5 @@ nominally gated path whose guarantees vary by operating system and MCP client.
 - No privileged, network-listener, SSH, terminal, or bundled-tunnel feature is
   present.
 - Go 1.25.0 is the declared minimum for every selected `os.Root` method and
-  pinned dependency; Go 1.27.0 is the release toolchain.
+  pinned dependency; Go 1.27.5 is the release toolchain.
 - Native runtime testing and cross-compilation are reported separately.

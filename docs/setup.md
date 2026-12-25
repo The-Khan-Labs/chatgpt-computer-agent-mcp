@@ -31,7 +31,7 @@ Building from source remains available for developers:
 
 ```sh
 go version
-# Expected development toolchain: go version go1.27.0 <os>/<arch>
+# Expected development toolchain: go version go1.27.5 <os>/<arch>
 go build -trimpath -o computer-agent ./cmd/computer-agent
 ./computer-agent --version
 ```

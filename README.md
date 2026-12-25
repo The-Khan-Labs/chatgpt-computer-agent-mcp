@@ -83,7 +83,7 @@ Windows received real end-to-end public acceptance through installation, configu
 
 ## Development / Verification
 
-Go 1.25.0 is the module minimum; development and releases use Go 1.27.0.
+Go 1.25.0 is the module minimum; development and releases use Go 1.27.5.
 
 ```sh
 go build -trimpath -o computer-agent ./cmd/computer-agent
