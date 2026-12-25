@@ -94,6 +94,9 @@ func cliSubprocess(t *testing.T, arguments ...string) *exec.Cmd {
 	args := append([]string{"-test.run=TestCLIEntrypoint", "--"}, arguments...)
 	command := exec.Command(executable, args...)
 	command.Env = append(os.Environ(), "COMPUTER_AGENT_CLI_TEST=1")
+	if _, configured := os.LookupEnv("GORACE"); !configured {
+		command.Env = append(command.Env, "GORACE=atexit_sleep_ms=0")
+	}
 	return command
 }
 
