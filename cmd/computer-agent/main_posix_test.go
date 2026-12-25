@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strconv"
@@ -24,22 +25,46 @@ func TestSIGTERMStopsStdioServerCleanly(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = stdin.Close() }()
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
+	stdout, err := command.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	if err := command.Start(); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(150 * time.Millisecond)
+	timer := time.AfterFunc(10*time.Second, func() { _ = command.Process.Kill() })
+	defer timer.Stop()
+	scanner := bufio.NewScanner(stdout)
+	initializeRPC(t, stdin, scanner)
 	if err := command.Process.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
+	}
+	if scanner.Scan() || scanner.Err() != nil {
+		t.Errorf("unexpected stdout=%q err=%v", scanner.Text(), scanner.Err())
 	}
 	if err := command.Wait(); err != nil {
 		t.Fatalf("wait: %v stderr=%q", err, stderr.String())
 	}
-	if stdout.Len() != 0 || stderr.Len() != 0 {
-		t.Fatalf("stdout=%q stderr=%q", stdout.String(), stderr.String())
+	if stderr.Len() != 0 {
+		t.Fatalf("stderr=%q", stderr.String())
 	}
+}
+
+func initializeRPC(t *testing.T, stdin io.Writer, scanner *bufio.Scanner) {
+	t.Helper()
+	writeRPC(t, stdin, map[string]any{
+		"jsonrpc": "2.0", "id": 1, "method": "initialize",
+		"params": map[string]any{
+			"protocolVersion": "2025-06-18", "capabilities": map[string]any{},
+			"clientInfo": map[string]any{"name": "test", "version": "1"},
+		},
+	})
+	if reply := readRPC(t, scanner, 1); reply["result"] == nil {
+		t.Fatalf("initialize failed: %#v", reply)
+	}
+	writeRPC(t, stdin, map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"})
 }
 
 func TestStdioEOFKillsManagedProcess(t *testing.T) {
@@ -60,15 +85,7 @@ func TestStdioEOFKillsManagedProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	scanner := bufio.NewScanner(stdout)
-	writeRPC(t, stdin, map[string]any{
-		"jsonrpc": "2.0", "id": 1, "method": "initialize",
-		"params": map[string]any{
-			"protocolVersion": "2025-06-18", "capabilities": map[string]any{},
-			"clientInfo": map[string]any{"name": "test", "version": "1"},
-		},
-	})
-	readRPC(t, scanner, 1)
-	writeRPC(t, stdin, map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"})
+	initializeRPC(t, stdin, scanner)
 	executable, _ := os.Executable()
 	writeRPC(t, stdin, map[string]any{
 		"jsonrpc": "2.0", "id": 2, "method": "tools/call",
@@ -147,7 +164,7 @@ func TestCLIManagedChild(t *testing.T) {
 	}
 }
 
-func writeRPC(t *testing.T, writer interface{ Write([]byte) (int, error) }, message map[string]any) {
+func writeRPC(t *testing.T, writer io.Writer, message map[string]any) {
 	t.Helper()
 	data, err := json.Marshal(message)
 	if err != nil {
