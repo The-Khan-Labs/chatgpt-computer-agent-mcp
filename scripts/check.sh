@@ -25,16 +25,8 @@ go vet ./...
 go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.0 run --timeout=5m --default=none --enable=errcheck --enable=staticcheck
 go run golang.org/x/vuln/cmd/govulncheck@v1.7.0 ./...
 go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-RUN_RELEASE_SCRIPT_TEST=1 go test ./scripts
-
-build_dir="$(mktemp -d)"
-trap 'rm -rf "$build_dir"' EXIT HUP INT TERM
-for target in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
-  target_os="${target%/*}"
-  target_arch="${target#*/}"
-  CGO_ENABLED=0 GOOS="$target_os" GOARCH="$target_arch" \
-    go build -o "$build_dir/$target_os-$target_arch" ./cmd/computer-agent
-done
+# The release fixture builds and checks all six targets. Always run it against the current source.
+RUN_RELEASE_SCRIPT_TEST=1 go test -count=1 ./scripts
 
 set +e
 scan_output="$(rg -n -i -e \
