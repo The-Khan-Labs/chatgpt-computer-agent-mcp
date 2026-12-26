@@ -337,7 +337,10 @@ func connectClient(t *testing.T, server *Server) *sdk.ClientSession {
 		_ = session.Close()
 		cancel()
 		select {
-		case <-done:
+		case err := <-done:
+			if err != nil && !errors.Is(err, context.Canceled) {
+				t.Errorf("MCP server shutdown: %v", err)
+			}
 		case <-time.After(5 * time.Second):
 			t.Error("MCP server did not stop")
 		}
