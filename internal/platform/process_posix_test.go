@@ -90,7 +90,7 @@ func TestPlatformHelper(t *testing.T) {
 }
 
 func baselineTestEnvironment() []string {
-	result := []string{}
+	result := []string{"GORACE=atexit_sleep_ms=0"}
 	for _, name := range []string{"PATH", "HOME", "TMPDIR"} {
 		if value, ok := os.LookupEnv(name); ok {
 			result = append(result, name+"="+value)

@@ -528,6 +528,11 @@ func newLauncherModeAt(t *testing.T, mode config.Mode, outputLimit int, root str
 	}
 	t.Cleanup(func() { _ = roots.Close() })
 	launcher := New(roots, cfg.Limits())
+	// Skip the race runtime's exit delay in helper processes only.
+	launcher.startProcess = func(spec platform.Spec) (platform.OwnedProcess, *os.File, *os.File, error) {
+		spec.Environment = append(spec.Environment, "GORACE=atexit_sleep_ms=0")
+		return platform.Start(spec)
+	}
 	t.Cleanup(func() { _ = launcher.Shutdown(context.Background()) })
 	return launcher, root
 }
